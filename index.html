@@ -543,10 +543,13 @@ a:hover{color:var(--page-accent);border-color:var(--page-accent)}
 @media (max-width:820px){body{grid-template-columns:1fr;overflow:auto}#art{display:none}#term{border:0;padding:40px 20px}}
 body.light{--page-bg:#f2f0eb;--page-fg:#141414;--page-dim:#86837c;--page-line:#dcd9d2}body.light .cur{background:var(--page-fg)}
 @media (prefers-reduced-motion:reduce){.cur{animation:none}}
-#hover-preview{position:fixed;z-index:90;pointer-events:none;width:320px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:#0c0e14;box-shadow:0 18px 42px rgba(0,0,0,.65);transition:opacity .12s ease}
-#hover-preview[hidden]{display:none}
-#hover-preview img{display:block;width:100%;height:190px;object-fit:cover}
-#hover-preview .hp-cap{padding:7px 10px;font:600 11px/1.2 var(--page-mono);color:var(--page-fg);border-top:1px solid rgba(255,255,255,.08)}
+#ascii,.hint{transition:opacity .35s ease}
+#art.has-preview #ascii,#art.has-preview .hint{opacity:.1}
+#stage-wrap{position:relative;z-index:5;width:min(540px,86%);aspect-ratio:16/10;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:#090b10;box-shadow:0 24px 64px rgba(0,0,0,.72);pointer-events:none;opacity:0;transform:scale(.96);will-change:transform,opacity}
+#stage-wrap[hidden]{display:none}
+#stage-wrap img{display:block;width:100%;height:100%;object-fit:cover}
+#stage-wrap .st-cap{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;background:linear-gradient(180deg,transparent,rgba(6,8,12,.9));font:600 11px/1.2 var(--page-mono);color:var(--page-fg);letter-spacing:.04em}
+#pfx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
 </style>
 </head>
 <body>
@@ -555,16 +558,16 @@ body.light{--page-bg:#f2f0eb;--page-fg:#141414;--page-dim:#86837c;--page-line:#d
   <div id="out"></div>
   <div id="input-line" hidden=""><span class="ps">~$&nbsp;</span><span id="typed"></span><span class="cur"></span></div>
 </main>
-<aside id="art"><pre id="ascii"></pre><div class="hint">~ hover to interact ~</div></aside>
-<div id="hover-preview" hidden><img alt=""/><div class="hp-cap"></div></div>
+<aside id="art"><pre id="ascii"></pre><div id="stage-wrap" hidden><img alt=""/><div class="st-cap"></div></div><div class="hint">~ hover to interact ~</div></aside>
+<canvas id="pfx"></canvas>
 
 <script>
 // ===== контент: меняй тут =====
 const SCRIPT = [
-  ['whoami', ['your name · ux engineer · your city']],
-  ['cat about.txt', ['designing interfaces for 5 years,','writing frontend for 3 of them.','','i like turning messy ideas into','working prototypes people actually use.']],
+  ['whoami', ['pavel goldin · fullstack & creative dev · dubai']],
+  ['cat about.txt', ['designing interfaces for 5 years,','writing frontend & backend for 3+ of them.','','i like turning messy ideas into','working prototypes people actually use.']],
   ['ls projects/', [
-    '<a href="./pet-projects/sun-timeline/index.html" target="_blank" rel="noopener">sun-timeline</a>       <span class="dim">· raw webgl2 solar evolution</span>   <span class="tag">[live]</span>',
+    '<a href="./pet-projects/sun-timeline/index.html" data-preview="./previews/sun-timeline.jpg" target="_blank" rel="noopener">sun-timeline</a>       <span class="dim">· raw webgl2 solar evolution</span>   <span class="tag">[live]</span>',
     '<a href="./pet-projects/forge-gate/index.html" data-preview="./previews/forge-gate.jpg" target="_blank" rel="noopener">forge-gate</a>         <span class="dim">· molten webgl2 portal story</span>   <span class="tag">[live]</span>',
     '<a href="./pet-projects/superbike-showroom/index.html" data-preview="./previews/superbike-showroom.jpg" target="_blank" rel="noopener">superbike-showroom</a> <span class="dim">· 3d aero cad + dyno telemetry</span> <span class="tag">[live]</span>',
     '<a href="./pet-projects/flower-valley/index.html" data-preview="./previews/flower-valley.jpg" target="_blank" rel="noopener">flower-valley</a>      <span class="dim">· bioluminescent 3d garden</span>     <span class="tag">[live]</span>',
@@ -572,17 +575,17 @@ const SCRIPT = [
     '<a href="./pet-projects/oasis-retreat/index.html" data-preview="./previews/oasis-retreat.jpg" target="_blank" rel="noopener">oasis-retreat</a>      <span class="dim">· desert wellness sanctuary</span>    <span class="tag">[live]</span>',
     '<a href="./pet-projects/onon-partners/index.html" data-preview="./previews/onon-partners.jpg" target="_blank" rel="noopener">onon-partners</a>      <span class="dim">· venture &amp; advisory studio</span>    <span class="tag">[live]</span>',
     '<a href="./pet-projects/tattoo-studio/index.html" data-preview="./previews/tattoo-studio.jpg" target="_blank" rel="noopener">tattoo-studio</a>      <span class="dim">· ink &amp; gallery booking</span>        <span class="tag">[live]</span>',
-    '<a href="./pet-projects/vhs-archive/index.html" target="_blank" rel="noopener">vhs-archive</a>        <span class="dim">· 3d curved shelf + svg ink</span>    <span class="tag">[live]</span>',
-    '<a href="./pet-projects/honey-jar/index.html" target="_blank" rel="noopener">honey-jar</a>          <span class="dim">· hiven 4-scene pinned story</span>   <span class="tag">[live]</span>',
-    '<a href="./pet-projects/print-gallery/index.html" target="_blank" rel="noopener">print-gallery</a>      <span class="dim">· zestwell 3d corridor + bag</span>   <span class="tag">[live]</span>',
-    '<a href="./pet-projects/axon/index.html" target="_blank" rel="noopener">axon-lab</a>           <span class="dim">· realtime particle-sphere lab</span> <span class="tag">[live]</span>']],
+    '<a href="./pet-projects/vhs-archive/index.html" data-preview="./previews/vhs-archive.jpg" target="_blank" rel="noopener">vhs-archive</a>        <span class="dim">· 3d curved shelf + svg ink</span>    <span class="tag">[live]</span>',
+    '<a href="./pet-projects/honey-jar/index.html" data-preview="./previews/honey-jar.jpg" target="_blank" rel="noopener">honey-jar</a>          <span class="dim">· hiven 4-scene pinned story</span>   <span class="tag">[live]</span>',
+    '<a href="./pet-projects/print-gallery/index.html" data-preview="./previews/print-gallery.jpg" target="_blank" rel="noopener">print-gallery</a>      <span class="dim">· zestwell 3d corridor + bag</span>   <span class="tag">[live]</span>',
+    '<a href="./pet-projects/axon/index.html" data-preview="./previews/axon.jpg" target="_blank" rel="noopener">axon-lab</a>           <span class="dim">· realtime particle-sphere lab</span> <span class="tag">[live]</span>']],
   ['ls experiments/', [
-    '<a href="./monolith/index.html" target="_blank" rel="noopener">kinetic-monolith</a> <span class="dim">· react + webgl2 portfolio</span>   <span class="tag">[dev]</span>',
+    '<a href="./monolith/index.html" data-preview="./previews/kinetic-monolith.jpg" target="_blank" rel="noopener">kinetic-monolith</a> <span class="dim">· react + webgl2 portfolio</span>   <span class="tag">[dev]</span>',
     '<a href="#art">ascii-orb</a>        <span class="dim">· the thing on the right →</span>   <span class="tag">[live]</span>']],
   ['echo $CONTACTS', [
-    '<span class="key">github</span><a href="#">@your-handle</a>',
-    '<span class="key">telegram</span><a href="#">@your-handle</a>',
-    '<span class="key">email</span><a href="mailto:hello@example.com">hello@example.com</a>']],
+    '<span class="key">github</span><a href="https://github.com/Goldiii-sudo" target="_blank" rel="noopener">@Goldiii-sudo</a>',
+    '<span class="key">telegram</span><a href="https://t.me/Itsbanana2" target="_blank" rel="noopener">@Itsbanana2</a>',
+    '<span class="key">email</span><a href="mailto:archi2228@outlook.com">archi2228@outlook.com</a>']],
 ];
 const FOOTER = ['// site under construction. come back tomorrow. or in 2077.','// type something'];
 const IDLE = ['still here? good.','the cursor is doing all the work today.','try typing "help".','i\'d offer you tea but i\'m html.','somewhere a cat just knocked a cup off a table.','press any key. any of them. i\'m not picky.','still loading your motivation...','okay, i\'ll just talk to myself then.'];
@@ -590,7 +593,7 @@ const CMDS = {
   help: ()=>['available: help, about, projects, contacts, joke, clear, ls, cat, whoami, date, echo, history, ping, coffee, cowsay, theme, matrix, hack, exit','some commands are hidden. good luck.'],
   about: ()=>['see above. scroll is free.'],
   projects: ()=>['sun-timeline       · raw webgl2 solar evolution [live]','forge-gate         · molten webgl2 portal story [live]','superbike-showroom · 3d aero cad + dyno telemetry [live]','flower-valley      · bioluminescent 3d garden [live]','vhs-archive        · 3d curved shelf + svg ink [live]','honey-jar          · hiven 4-scene pinned story [live]','print-gallery      · zestwell 3d corridor + bag [live]','axon-lab           · realtime particle-sphere lab [live]'],
-  contacts: ()=>['email works best: hello@example.com'],
+  contacts: ()=>['email works best: archi2228@outlook.com'],
   joke: ()=>[['why do programmers prefer dark mode? because light attracts bugs.','there are 10 kinds of people: those who get binary and those who don\'t.','i would tell you a udp joke, but you might not get it.'][Math.random()*3|0]],
   sudo: a=>a.join(' ')==='make me a sandwich'?['okay. 🥪 (it\'s ascii, don\'t eat the screen)']:['nice try. this incident will be reported to nobody.'],
   clear: ()=>{out.innerHTML='';return []},
@@ -706,11 +709,136 @@ function frame(){
   if(!reduce)requestAnimationFrame(frame);
 }
 frame();
-const hp=document.getElementById('hover-preview'),hpImg=hp.querySelector('img'),hpCap=hp.querySelector('.hp-cap');
-function posHp(e){hp.style.left=Math.min(innerWidth-336,e.clientX+18)+'px';hp.style.top=Math.min(innerHeight-240,Math.max(12,e.clientY-24))+'px';}
-document.addEventListener('mouseover',e=>{const a=e.target.closest('a[data-preview]');if(!a)return;hpImg.src=a.dataset.preview;hpCap.textContent=a.textContent.trim();hp.hidden=false;posHp(e);});
-document.addEventListener('mousemove',e=>{if(!hp.hidden)posHp(e);});
-document.addEventListener('mouseout',e=>{if(e.target.closest('a[data-preview]'))hp.hidden=true;});
+(()=>{
+  const art=document.getElementById('art'),stage=document.getElementById('stage-wrap'),stImg=stage.querySelector('img'),stCap=stage.querySelector('.st-cap');
+  const cvs=document.getElementById('pfx'),ctx=cvs.getContext('2d');
+  let dpr=1,cw=0,ch=0;
+  function rsz(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeight;cvs.width=cw*dpr;cvs.height=ch*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+  addEventListener('resize',rsz);rsz();
+
+  const cache=new Map(),samp=document.createElement('canvas');samp.width=64;samp.height=40;const sctx=samp.getContext('2d',{willReadFrequently:true});
+  function loadPreview(src){
+    if(cache.has(src))return cache.get(src);
+    const rec={img:new Image(),pts:null,ready:false};
+    rec.img.onload=()=>{
+      sctx.drawImage(rec.img,0,0,64,40);
+      const d=sctx.getImageData(0,0,64,40).data,pts=[];
+      for(let y=0;y<40;y++)for(let x=0;x<64;x++){
+        if(((x+y)&1)===1&&pts.length>900)continue;
+        const k=(y*64+x)*4,r=d[k],g=d[k+1],b=d[k+2];
+        if(r+g+b<24&&Math.random()<.55)continue;
+        pts.push({nx:(x+.5)/64,ny:(y+.5)/40,col:`rgb(${r},${g},${b})`});
+      }
+      rec.pts=pts;rec.ready=true;
+    };
+    rec.img.src=src;cache.set(src,rec);return rec;
+  }
+  document.querySelectorAll('a[data-preview]').forEach(a=>loadPreview(a.dataset.preview));
+
+  let parts=[],mode='idle',t0=0,dur=520,debT=0,curLink=null,curSrc='';
+  let jx=0,jy=0,jvx=0,jvy=0,lastMx=0,lastMy=0,rafId=0;
+  const fallbackCols=['#ff6b35','#fbbf24','#38bdf8','#a855f7','#34d399','#f43f5e'];
+
+  function stageBox(){
+    const wasHidden=stage.hidden;
+    if(wasHidden){stage.hidden=false;stage.style.opacity='0';}
+    const r=stage.getBoundingClientRect();
+    if(wasHidden)stage.hidden=true;
+    return r;
+  }
+
+  function startAssemble(a){
+    if(innerWidth<=820)return;
+    const src=a.dataset.preview,rec=loadPreview(src);
+    curSrc=src;stImg.src=src;stCap.textContent=a.textContent.trim();
+    art.classList.add('has-preview');
+    const lr=a.getBoundingClientRect(),sr=stageBox();
+    const pts=(rec.pts&&rec.pts.length)?rec.pts:Array.from({length:700},(_,i)=>({nx:Math.random(),ny:Math.random(),col:fallbackCols[i%fallbackCols.length]}));
+    parts=pts.map(p=>{
+      const sx=lr.left+Math.random()*lr.width,sy=lr.top+Math.random()*lr.height;
+      const tx=sr.left+p.nx*sr.width,ty=sr.top+p.ny*sr.height;
+      const ang=Math.random()*6.283,spd=35+Math.random()*90;
+      return{sx,sy,cx:(sx+tx)*.5+Math.cos(ang)*spd,cy:(sy+ty)*.5+Math.sin(ang)*spd-24,tx,ty,col:p.col,sz:3.2+Math.random()*3.4,del:Math.random()*0.22};
+    });
+    mode='assemble';t0=performance.now();dur=520;
+    stage.hidden=false;stage.style.opacity='0';
+    if(!rafId)rafId=requestAnimationFrame(tick);
+  }
+
+  function startScatter(){
+    if(mode==='idle'||mode==='scatter')return;
+    const sr=stage.getBoundingClientRect(),rec=cache.get(curSrc);
+    const pts=(rec&&rec.pts)?rec.pts:Array.from({length:480},(_,i)=>({nx:Math.random(),ny:Math.random(),col:fallbackCols[i%fallbackCols.length]}));
+    parts=pts.filter((_,i)=>i%2===0).map(p=>{
+      const sx=sr.left+p.nx*sr.width,sy=sr.top+p.ny*sr.height;
+      const dx=(p.nx-.5)*220+(Math.random()-.5)*110,dy=(p.ny-.5)*180+(Math.random()-.5)*110;
+      return{sx,sy,cx:sx+dx*.45,cy:sy+dy*.45,tx:sx+dx,ty:sy+dy,col:p.col,sz:3+Math.random()*3,del:Math.random()*0.1};
+    });
+    mode='scatter';t0=performance.now();dur=420;
+    stage.style.opacity='0';stage.hidden=true;art.classList.remove('has-preview');
+    if(!rafId)rafId=requestAnimationFrame(tick);
+  }
+
+  function tick(now){
+    ctx.clearRect(0,0,cw,ch);
+    const elapsed=(now-t0)/dur;
+    // Spring-damped cursor micro-tremble on assembled stage
+    jvx+=-jx*0.18;jvy+=-jy*0.18;jvx*=0.74;jvy*=0.74;jx+=jvx;jy+=jvy;
+    if(mode==='assemble'||mode==='hold'){
+      const pr=Math.min(1,elapsed);
+      if(pr>=0.68){
+        const a=Math.min(1,(pr-0.68)/0.32);
+        stage.style.opacity=String(a);
+      }
+      const rx=(-jy*0.42).toFixed(2),ry=(jx*0.42).toFixed(2),sc=(0.96+0.04*Math.min(1,pr*1.3)).toFixed(3);
+      stage.style.transform=`perspective(900px) translate3d(${jx.toFixed(1)}px,${jy.toFixed(1)}px,0) rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`;
+      if(pr>=1)mode='hold';
+    }
+    let alive=false;
+    if(mode==='assemble'||mode==='scatter'){
+      for(let i=0;i<parts.length;i++){
+        const p=parts[i];
+        const raw=(elapsed-p.del)/(1-p.del);
+        const u=Math.max(0,Math.min(1,raw));
+        if(u<1)alive=true;
+        const e=mode==='assemble'?(1-Math.pow(1-u,3)):(1-Math.pow(1-u,2));
+        const inv=1-e;
+        const x=inv*inv*p.sx+2*inv*e*p.cx+e*e*p.tx;
+        const y=inv*inv*p.sy+2*inv*e*p.cy+e*e*p.ty;
+        const alpha=mode==='assemble'?(e>0.78?Math.max(0,1-(e-0.78)/0.22):0.95):(1-e)*0.9;
+        if(alpha<=0.02)continue;
+        ctx.globalAlpha=alpha;ctx.fillStyle=p.col;
+        const s=p.sz*(mode==='assemble'?(1.25-0.35*e):(1-0.4*e));
+        ctx.fillRect(x-s*.5,y-s*.5,s,s);
+      }
+      ctx.globalAlpha=1;
+      if(!alive&&mode==='scatter'){parts=[];mode='idle';}
+    }
+    if(mode!=='idle'||Math.abs(jx)>0.05||Math.abs(jy)>0.05||Math.abs(jvx)>0.05||Math.abs(jvy)>0.05){
+      rafId=requestAnimationFrame(tick);
+    }else{rafId=0;}
+  }
+
+  document.addEventListener('mouseover',e=>{
+    const a=e.target.closest('a[data-preview]');
+    if(!a||a===curLink)return;
+    clearTimeout(debT);curLink=a;
+    debT=setTimeout(()=>{if(curLink===a)startAssemble(a);},190);
+  });
+  document.addEventListener('mouseout',e=>{
+    const a=e.target.closest('a[data-preview]');
+    if(!a||e.relatedTarget&&a.contains(e.relatedTarget))return;
+    if(curLink===a){clearTimeout(debT);curLink=null;startScatter();}
+  });
+  addEventListener('mousemove',e=>{
+    const dx=e.clientX-lastMx,dy=e.clientY-lastMy;lastMx=e.clientX;lastMy=e.clientY;
+    if(mode==='hold'||mode==='assemble'){
+      jvx+=Math.max(-6,Math.min(6,dx*0.16));
+      jvy+=Math.max(-6,Math.min(6,dy*0.16));
+      if(!rafId)rafId=requestAnimationFrame(tick);
+    }
+  });
+})();
 </script>
 
 
