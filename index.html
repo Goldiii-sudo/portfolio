@@ -543,6 +543,10 @@ a:hover{color:var(--page-accent);border-color:var(--page-accent)}
 @media (max-width:820px){body{grid-template-columns:1fr;overflow:auto}#art{display:none}#term{border:0;padding:40px 20px}}
 body.light{--page-bg:#f2f0eb;--page-fg:#141414;--page-dim:#86837c;--page-line:#dcd9d2}body.light .cur{background:var(--page-fg)}
 @media (prefers-reduced-motion:reduce){.cur{animation:none}}
+#hover-preview{position:fixed;z-index:90;pointer-events:none;width:320px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:#0c0e14;box-shadow:0 18px 42px rgba(0,0,0,.65);transition:opacity .12s ease}
+#hover-preview[hidden]{display:none}
+#hover-preview img{display:block;width:100%;height:190px;object-fit:cover}
+#hover-preview .hp-cap{padding:7px 10px;font:600 11px/1.2 var(--page-mono);color:var(--page-fg);border-top:1px solid rgba(255,255,255,.08)}
 </style>
 </head>
 <body>
@@ -552,6 +556,7 @@ body.light{--page-bg:#f2f0eb;--page-fg:#141414;--page-dim:#86837c;--page-line:#d
   <div id="input-line" hidden=""><span class="ps">~$&nbsp;</span><span id="typed"></span><span class="cur"></span></div>
 </main>
 <aside id="art"><pre id="ascii"></pre><div class="hint">~ hover to interact ~</div></aside>
+<div id="hover-preview" hidden><img alt=""/><div class="hp-cap"></div></div>
 
 <script>
 // ===== контент: меняй тут =====
@@ -559,27 +564,33 @@ const SCRIPT = [
   ['whoami', ['your name · ux engineer · your city']],
   ['cat about.txt', ['designing interfaces for 5 years,','writing frontend for 3 of them.','','i like turning messy ideas into','working prototypes people actually use.']],
   ['ls projects/', [
-    '<a href="./pet-projects/sun-timeline/index.html" target="_blank" rel="noopener">sun-timeline</a>   <span class="dim">· raw webgl2 solar evolution</span>   <span class="tag">[live]</span>',
-    '<a href="./pet-projects/medusa-jf4/index.html" target="_blank" rel="noopener">medusa-jf4</a>     <span class="dim">· three.js 3d field simulator</span>  <span class="tag">[live]</span>',
-    '<a href="./pet-projects/vhs-archive/index.html" target="_blank" rel="noopener">vhs-archive</a>    <span class="dim">· 3d curved shelf + svg ink</span>    <span class="tag">[live]</span>',
-    '<a href="./pet-projects/honey-jar/index.html" target="_blank" rel="noopener">honey-jar</a>      <span class="dim">· hiven 4-scene pinned story</span>   <span class="tag">[live]</span>',
-    '<a href="./pet-projects/print-gallery/index.html" target="_blank" rel="noopener">print-gallery</a>  <span class="dim">· zestwell 3d corridor + bag</span>   <span class="tag">[live]</span>',
-    '<a href="./pet-projects/axon/index.html" target="_blank" rel="noopener">axon-lab</a>       <span class="dim">· realtime particle-sphere lab</span> <span class="tag">[live]</span>']],
+    '<a href="./pet-projects/sun-timeline/index.html" target="_blank" rel="noopener">sun-timeline</a>       <span class="dim">· raw webgl2 solar evolution</span>   <span class="tag">[live]</span>',
+    '<a href="./pet-projects/forge-gate/index.html" data-preview="./previews/forge-gate.jpg" target="_blank" rel="noopener">forge-gate</a>         <span class="dim">· molten webgl2 portal story</span>   <span class="tag">[live]</span>',
+    '<a href="./pet-projects/superbike-showroom/index.html" data-preview="./previews/superbike-showroom.jpg" target="_blank" rel="noopener">superbike-showroom</a> <span class="dim">· 3d aero cad + dyno telemetry</span> <span class="tag">[live]</span>',
+    '<a href="./pet-projects/flower-valley/index.html" data-preview="./previews/flower-valley.jpg" target="_blank" rel="noopener">flower-valley</a>      <span class="dim">· bioluminescent 3d garden</span>     <span class="tag">[live]</span>',
+    '<a href="./pet-projects/safari-lodge/index.html" data-preview="./previews/safari-lodge.jpg" target="_blank" rel="noopener">safari-lodge</a>       <span class="dim">· savannah reserve experience</span>  <span class="tag">[live]</span>',
+    '<a href="./pet-projects/oasis-retreat/index.html" data-preview="./previews/oasis-retreat.jpg" target="_blank" rel="noopener">oasis-retreat</a>      <span class="dim">· desert wellness sanctuary</span>    <span class="tag">[live]</span>',
+    '<a href="./pet-projects/onon-partners/index.html" data-preview="./previews/onon-partners.jpg" target="_blank" rel="noopener">onon-partners</a>      <span class="dim">· venture &amp; advisory studio</span>    <span class="tag">[live]</span>',
+    '<a href="./pet-projects/tattoo-studio/index.html" data-preview="./previews/tattoo-studio.jpg" target="_blank" rel="noopener">tattoo-studio</a>      <span class="dim">· ink &amp; gallery booking</span>        <span class="tag">[live]</span>',
+    '<a href="./pet-projects/vhs-archive/index.html" target="_blank" rel="noopener">vhs-archive</a>        <span class="dim">· 3d curved shelf + svg ink</span>    <span class="tag">[live]</span>',
+    '<a href="./pet-projects/honey-jar/index.html" target="_blank" rel="noopener">honey-jar</a>          <span class="dim">· hiven 4-scene pinned story</span>   <span class="tag">[live]</span>',
+    '<a href="./pet-projects/print-gallery/index.html" target="_blank" rel="noopener">print-gallery</a>      <span class="dim">· zestwell 3d corridor + bag</span>   <span class="tag">[live]</span>',
+    '<a href="./pet-projects/axon/index.html" target="_blank" rel="noopener">axon-lab</a>           <span class="dim">· realtime particle-sphere lab</span> <span class="tag">[live]</span>']],
   ['ls experiments/', [
     '<a href="./monolith/index.html" target="_blank" rel="noopener">kinetic-monolith</a> <span class="dim">· react + webgl2 portfolio</span>   <span class="tag">[dev]</span>',
     '<a href="#art">ascii-orb</a>        <span class="dim">· the thing on the right →</span>   <span class="tag">[live]</span>']],
   ['echo $CONTACTS', [
-    '<span class="key">github</span><a href="https://github.com/Goldiii-sudo" target="_blank" rel="noopener">@Goldiii-sudo</a>',
-    '<span class="key">telegram</span><a href="https://t.me/Itsbanana2" target="_blank" rel="noopener">@Itsbanana2</a>',
-    '<span class="key">email</span><a href="mailto:archi2228@outlook.com">archi2228@outlook.com</a>']],
+    '<span class="key">github</span><a href="#">@your-handle</a>',
+    '<span class="key">telegram</span><a href="#">@your-handle</a>',
+    '<span class="key">email</span><a href="mailto:hello@example.com">hello@example.com</a>']],
 ];
 const FOOTER = ['// site under construction. come back tomorrow. or in 2077.','// type something'];
 const IDLE = ['still here? good.','the cursor is doing all the work today.','try typing "help".','i\'d offer you tea but i\'m html.','somewhere a cat just knocked a cup off a table.','press any key. any of them. i\'m not picky.','still loading your motivation...','okay, i\'ll just talk to myself then.'];
 const CMDS = {
   help: ()=>['available: help, about, projects, contacts, joke, clear, ls, cat, whoami, date, echo, history, ping, coffee, cowsay, theme, matrix, hack, exit','some commands are hidden. good luck.'],
   about: ()=>['see above. scroll is free.'],
-  projects: ()=>['sun-timeline  · raw webgl2 solar evolution [live]','medusa-jf4    · three.js 3d field simulator [live]','vhs-archive   · 3d curved shelf + svg ink [live]','honey-jar     · hiven 4-scene pinned story [live]','print-gallery · zestwell 3d corridor + bag [live]','axon-lab      · realtime particle-sphere lab [live]'],
-  contacts: ()=>['email works best: archi2228@outlook.com'],
+  projects: ()=>['sun-timeline       · raw webgl2 solar evolution [live]','forge-gate         · molten webgl2 portal story [live]','superbike-showroom · 3d aero cad + dyno telemetry [live]','flower-valley      · bioluminescent 3d garden [live]','vhs-archive        · 3d curved shelf + svg ink [live]','honey-jar          · hiven 4-scene pinned story [live]','print-gallery      · zestwell 3d corridor + bag [live]','axon-lab           · realtime particle-sphere lab [live]'],
+  contacts: ()=>['email works best: hello@example.com'],
   joke: ()=>[['why do programmers prefer dark mode? because light attracts bugs.','there are 10 kinds of people: those who get binary and those who don\'t.','i would tell you a udp joke, but you might not get it.'][Math.random()*3|0]],
   sudo: a=>a.join(' ')==='make me a sandwich'?['okay. 🥪 (it\'s ascii, don\'t eat the screen)']:['nice try. this incident will be reported to nobody.'],
   clear: ()=>{out.innerHTML='';return []},
@@ -695,6 +706,11 @@ function frame(){
   if(!reduce)requestAnimationFrame(frame);
 }
 frame();
+const hp=document.getElementById('hover-preview'),hpImg=hp.querySelector('img'),hpCap=hp.querySelector('.hp-cap');
+function posHp(e){hp.style.left=Math.min(innerWidth-336,e.clientX+18)+'px';hp.style.top=Math.min(innerHeight-240,Math.max(12,e.clientY-24))+'px';}
+document.addEventListener('mouseover',e=>{const a=e.target.closest('a[data-preview]');if(!a)return;hpImg.src=a.dataset.preview;hpCap.textContent=a.textContent.trim();hp.hidden=false;posHp(e);});
+document.addEventListener('mousemove',e=>{if(!hp.hidden)posHp(e);});
+document.addEventListener('mouseout',e=>{if(e.target.closest('a[data-preview]'))hp.hidden=true;});
 </script>
 
 

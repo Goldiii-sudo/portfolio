@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fernhollow — Flower Valley</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #040705;
+      --ink: #eef5ef;
+      --muted: rgba(214, 232, 219, 0.58);
+      --line: rgba(168, 255, 204, 0.14);
+      --amber: #ffb84d;
+      --magenta: #ff4fa3;
+      --violet: #a86bff;
+      --emerald: #34f5a1;
+      --glass: rgba(6, 12, 8, 0.56);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #valley {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 42%, transparent 34%, rgba(2, 4, 3, 0.52) 76%, rgba(2, 4, 3, 0.9) 100%),
+        linear-gradient(180deg, rgba(4, 7, 5, 0.65) 0%, transparent 18%, transparent 78%, rgba(4, 7, 5, 0.84) 100%);
+      z-index: 2;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(18px, 3vw, 34px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .back-link {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      text-decoration: none;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .back-link:hover {
+      border-color: rgba(52, 245, 161, 0.5);
+      background: rgba(10, 20, 14, 0.78);
+      transform: translateY(-1px);
+      box-shadow: 0 0 24px rgba(52, 245, 161, 0.16);
+    }
+
+    .telemetry {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.88); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    .bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .title-block {
+      max-width: 520px;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 8px;
+      opacity: 0.88;
+    }
+
+    h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(2.4rem, 5.2vw, 4.4rem);
+      line-height: 0.94;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-shadow: 0 0 36px rgba(52, 245, 161, 0.18);
+    }
+
+    h1 em {
+      font-style: italic;
+      color: #d7ffe8;
+      font-weight: 400;
+    }
+
+    .subtitle {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 40ch;
+    }
+
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .chip:hover {
+      border-color: rgba(255, 184, 77, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .chip.active {
+      border-color: rgba(52, 245, 161, 0.65);
+      background: rgba(16, 36, 24, 0.78);
+      box-shadow: 0 0 22px rgba(52, 245, 161, 0.2);
+      color: #d9ffec;
+    }
+
+    .hint {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(214, 232, 219, 0.45);
+      padding: 0 4px;
+    }
+
+    @media (max-width: 720px) {
+      .telemetry {
+        display: none;
+      }
+      .bottom-bar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="valley" aria-label="Bioluminescent 3D wildflower valley"></canvas>
+  <div class="vignette"></div>
+
+  <div class="hud">
+    <header class="topbar">
+      <a class="back-link" href="../../">← PORTFOLIO</a>
+      <div class="telemetry">
+        <span class="pulse-dot"></span>
+        <span id="status-readout">FERNHOLLOW · NOCTURNAL BLOOM · 47.6°N</span>
+      </div>
+    </header>
+
+    <footer class="bottom-bar">
+      <div class="title-block">
+        <div class="eyebrow">Bioluminescent Flora Study · 03</div>
+        <h1>Fernhollow <em>Valley</em></h1>
+        <p class="subtitle">Move to stir nocturnal wind currents across the meadow. Click or tap to send a luminous pollen ripple.</p>
+      </div>
+
+      <div class="controls">
+        <button class="chip active" id="btn-bloom" type="button">Bloom: High</button>
+        <button class="chip" id="btn-breeze" type="button">Breeze: Calm</button>
+        <span class="hint">Drag / Hover · Click to Ripple</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("valley");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const statusReadout = document.getElementById("status-readout");
+      const btnBloom = document.getElementById("btn-bloom");
+      const btnBreeze = document.getElementById("btn-breeze");
+
+      const PALETTES = [
+        { name: "amber",   petal: [255, 184, 77],  core: [255, 240, 185], rim: [255, 120, 48] },
+        { name: "magenta", petal: [255, 79, 163],  core: [255, 214, 238], rim: [190, 52, 255] },
+        { name: "violet",  petal: [168, 107, 255], core: [232, 214, 255], rim: [86, 178, 255] },
+        { name: "emerald", petal: [52, 245, 161],  core: [218, 255, 239], rim: [30, 210, 220] }
+      ];
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let highBloom = true;
+      let galeMode = false;
+
+      const pointer = {
+        x: 0.5,
+        y: 0.5,
+        tx: 0.5,
+        ty: 0.5,
+        vx: 0,
+        vy: 0,
+        worldX: 0,
+        worldZ: 2.2,
+        active: false
+      };
+
+      const ripples = [];
+      const flowers = [];
+      const fireflies = [];
+      const stars = [];
+
+      function rand(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function rgb(arr, alpha) {
+        return `rgba(${arr[0]}, ${arr[1]}, ${arr[2]}, ${alpha})`;
+      }
+
+      function createField() {
+        flowers.length = 0;
+        fireflies.length = 0;
+        stars.length = 0;
+
+        const flowerCount = 155;
+        for (let i = 0; i < flowerCount; i++) {
+          const z = Math.pow(Math.random(), 0.78) * 10.5 + 0.8;
+          const spread = 2.6 + z * 1.15;
+          const x = rand(-spread, spread);
+          const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+          const petalCount = 5 + Math.floor(Math.random() * 4);
+          const stemHeight = rand(0.65, 1.48);
+          const headRadius = rand(0.14, 0.28);
+          flowers.push({
+            x,
+            y: -1.15 + Math.sin(x * 0.45 + z * 0.35) * 0.16,
+            z,
+            palette,
+            petalCount,
+            stemHeight,
+            headRadius,
+            phase: rand(0, Math.PI * 2),
+            swayFreq: rand(0.65, 1.35),
+            tilt: rand(-0.22, 0.22),
+            spin: rand(0, Math.PI * 2),
+            spinSpeed: rand(-0.22, 0.22),
+            energy: 0
+          });
+        }
+        flowers.sort((a, b) => b.z - a.z);
+
+        const fireflyCount = 175;
+        for (let i = 0; i < fireflyCount; i++) {
+          const z = rand(0.7, 10.2);
+          const spread = 2.5 + z * 1.1;
+          const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+          fireflies.push({
+            x: rand(-spread, spread),
+            y: rand(-0.95, 1.45),
+            z,
+            vx: rand(-0.08, 0.08),
+            vy: rand(0.02, 0.14),
+            vz: rand(-0.04, 0.04),
+            size: rand(1.1, 3.2),
+            phase: rand(0, Math.PI * 2),
+            palette,
+            baseSpread: spread
+          });
+        }
+
+        for (let i = 0; i < 95; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random() * 0.56,
+            r: rand(0.5, 1.6),
+            phase: rand(0, Math.PI * 2),
+            alpha: rand(0.15, 0.65)
+          });
+        }
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function project(wx, wy, wz, camX, camY) {
+        const fov = Math.min(width, height) * 0.92;
+        const dz = Math.max(0.25, wz);
+        const scale = fov / dz;
+        return {
+          x: width * 0.5 + (wx - camX) * scale,
+          y: height * 0.58 - (wy - camY) * scale,
+          scale
+        };
+      }
+
+      function spawnRipple(clientX, clientY) {
+        const nx = clientX / Math.max(1, width);
+        const ny = clientY / Math.max(1, height);
+        const wx = (nx - 0.5) * 7.5;
+        const wz = 1.1 + Math.max(0, 1 - ny) * 6.4;
+        ripples.push({
+          x: wx,
+          z: wz,
+          radius: 0.15,
+          maxRadius: 5.8,
+          strength: 1.0,
+          color: PALETTES[Math.floor(Math.random() * PALETTES.length)].petal
+        });
+      }
+
+      function drawBackdrop(time, camX, camY) {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, "#020403");
+        sky.addColorStop(0.55, "#040806");
+        sky.addColorStop(1, "#06100b");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        // Distant canopy aurora mist
+        const mistX = width * (0.5 - camX * 0.04);
+        const mistY = height * (0.36 + camY * 0.05);
+        const aurora = ctx.createRadialGradient(mistX, mistY, 20, mistX, mistY, Math.max(width, height) * 0.65);
+        aurora.addColorStop(0, "rgba(28, 120, 82, 0.12)");
+        aurora.addColorStop(0.45, "rgba(92, 42, 138, 0.06)");
+        aurora.addColorStop(1, "rgba(4, 7, 5, 0)");
+        ctx.fillStyle = aurora;
+        ctx.fillRect(0, 0, width, height);
+
+        // Nocturnal stars
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.55 + 0.45 * Math.sin(time * 1.4 + s.phase);
+          ctx.fillStyle = `rgba(218, 245, 232, ${s.alpha * twinkle})`;
+          ctx.beginPath();
+          ctx.arc(s.x * width - camX * 8, s.y * height + camY * 6, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawFlower(f, time, dt, camX, camY, breezeMult) {
+        const baseWind = Math.sin(time * f.swayFreq + f.phase + f.x * 0.4) * 0.11 * breezeMult;
+        const gust = Math.cos(time * 0.7 + f.z * 0.5) * 0.06 * breezeMult;
+
+        // Pointer wind & ripple interaction
+        const dxp = f.x - pointer.worldX;
+        const dzp = f.z - pointer.worldZ;
+        const distP = Math.hypot(dxp, dzp);
+        let pointerPush = 0;
+        if (pointer.active && distP < 2.6) {
+          const falloff = 1 - distP / 2.6;
+          pointerPush = (pointer.vx * 0.9 + Math.sign(dxp || 1) * 0.22) * falloff * falloff;
+          f.energy = Math.min(1, f.energy + falloff * 0.08);
+        }
+
+        let ripplePush = 0;
+        for (let r = 0; r < ripples.length; r++) {
+          const rp = ripples[r];
+          const dr = Math.hypot(f.x - rp.x, f.z - rp.z);
+          const ringDist = Math.abs(dr - rp.radius);
+          if (ringDist < 0.85) {
+            const wave = (1 - ringDist / 0.85) * rp.strength;
+            ripplePush += Math.sign(f.x - rp.x || 1) * wave * 0.42;
+            f.energy = Math.min(1, f.energy + wave * 0.35);
+          }
+        }
+
+        f.energy = Math.max(0, f.energy - dt * 0.75);
+        f.spin += f.spinSpeed * dt * (1 + f.energy * 1.6);
+
+        const sway = baseWind + gust + pointerPush + ripplePush + f.tilt * 0.3;
+        const topX = f.x + sway * f.stemHeight;
+        const topY = f.y + f.stemHeight - Math.abs(sway) * 0.14;
+        const midX = f.x + sway * f.stemHeight * 0.42;
+        const midY = f.y + f.stemHeight * 0.52;
+
+        const pBase = project(f.x, f.y, f.z, camX, camY);
+        const pMid = project(midX, midY, f.z, camX, camY);
+        const pTop = project(topX, topY, f.z, camX, camY);
+
+        if (pTop.x < -120 || pTop.x > width + 120 || pBase.y < -120 || pTop.y > height + 160) {
+          return;
+        }
+
+        const depthFade = Math.max(0.18, Math.min(1, 1.15 - f.z / 12.2));
+        const glowBoost = 1 + f.energy * 0.85;
+        const stemAlpha = 0.28 * depthFade;
+
+        // Stem
+        ctx.strokeStyle = `rgba(46, 152, 102, ${stemAlpha})`;
+        ctx.lineWidth = Math.max(1, pTop.scale * 0.012);
+        ctx.beginPath();
+        ctx.moveTo(pBase.x, pBase.y);
+        ctx.quadraticCurveTo(pMid.x, pMid.y, pTop.x, pTop.y);
+        ctx.stroke();
+
+        // Subtle leaf blade
+        const leafLen = pTop.scale * 0.11;
+        ctx.fillStyle = `rgba(38, 138, 92, ${stemAlpha * 0.9})`;
+        ctx.beginPath();
+        ctx.ellipse(pMid.x + leafLen * 0.22, pMid.y, leafLen * 0.42, leafLen * 0.11, 0.45 + sway, 0, Math.PI * 2);
+        ctx.fill();
+
+        const rHead = f.headRadius * pTop.scale;
+        const pal = f.palette;
+
+        // Ambient bloom halo
+        if (highBloom) {
+          const haloRadius = rHead * (2.6 + f.energy * 1.4);
+          const halo = ctx.createRadialGradient(pTop.x, pTop.y, 0, pTop.x, pTop.y, haloRadius);
+          halo.addColorStop(0, rgb(pal.petal, 0.28 * depthFade * glowBoost));
+          halo.addColorStop(0.45, rgb(pal.rim, 0.1 * depthFade * glowBoost));
+          halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(pTop.x, pTop.y, haloRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Petals
+        ctx.save();
+        ctx.translate(pTop.x, pTop.y);
+        ctx.rotate(sway * 0.65);
+
+        for (let p = 0; p < f.petalCount; p++) {
+          const angle = f.spin + (p / f.petalCount) * Math.PI * 2;
+          const px = Math.cos(angle) * rHead * 0.56;
+          const py = Math.sin(angle) * rHead * 0.38;
+
+          const grad = ctx.createLinearGradient(0, 0, px * 1.4, py * 1.4);
+          grad.addColorStop(0, rgb(pal.core, 0.92 * depthFade));
+          grad.addColorStop(0.55, rgb(pal.petal, 0.78 * depthFade));
+          grad.addColorStop(1, rgb(pal.rim, 0.22 * depthFade));
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(px, py, rHead * 0.52, rHead * 0.22, angle, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Glowing pistil core
+        const coreR = Math.max(1.8, rHead * 0.24);
+        ctx.fillStyle = rgb(pal.core, Math.min(1, 0.95 * depthFade * glowBoost));
+        ctx.beginPath();
+        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawFireflies(time, dt, camX, camY, breezeMult) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = 0; i < fireflies.length; i++) {
+          const p = fireflies[i];
+          const windX = Math.sin(time * 0.7 + p.z * 0.6) * 0.22 * breezeMult;
+          p.x += (p.vx + windX) * dt;
+          p.y += p.vy * dt + Math.sin(time * 1.8 + p.phase) * 0.08 * dt;
+          p.z += p.vz * dt;
+
+          // Pointer wind repulsion / swirl
+          const dx = p.x - pointer.worldX;
+          const dz = p.z - pointer.worldZ;
+          const d = Math.hypot(dx, dz);
+          if (pointer.active && d < 2.2) {
+            const push = (1 - d / 2.2) * 1.8 * dt;
+            p.x += (dx / (d || 1)) * push + pointer.vx * 0.6 * dt;
+            p.y += push * 0.5;
+          }
+
+          // Ripple lift
+          for (let r = 0; r < ripples.length; r++) {
+            const rp = ripples[r];
+            const dr = Math.hypot(p.x - rp.x, p.z - rp.z);
+            if (Math.abs(dr - rp.radius) < 0.7) {
+              p.y += rp.strength * 0.9 * dt;
+              p.x += Math.sign(p.x - rp.x || 1) * rp.strength * 0.5 * dt;
+            }
+          }
+
+          if (p.y > 1.75) p.y = -0.95;
+          if (p.x > p.baseSpread) p.x = -p.baseSpread;
+          if (p.x < -p.baseSpread) p.x = p.baseSpread;
+          if (p.z < 0.7) p.z = 10.0;
+          if (p.z > 10.4) p.z = 0.8;
+
+          const proj = project(p.x, p.y, p.z, camX, camY);
+          if (proj.x < -40 || proj.x > width + 40 || proj.y < -40 || proj.y > height + 40) continue;
+
+          const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 2.6 + p.phase));
+          const depthFade = Math.max(0.16, Math.min(1, 1.15 - p.z / 11.5));
+          const r = p.size * (proj.scale / 360) * (highBloom ? 4.2 : 2.3);
+
+          const glow = ctx.createRadialGradient(proj.x, proj.y, 0, proj.x, proj.y, Math.max(2, r));
+          glow.addColorStop(0, rgb(p.palette.core, 0.9 * pulse * depthFade));
+          glow.addColorStop(0.35, rgb(p.palette.petal, 0.45 * pulse * depthFade));
+          glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, Math.max(2, r), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawRipples(dt, camX, camY) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.radius += dt * 3.4;
+          rp.strength = Math.max(0, 1 - rp.radius / rp.maxRadius);
+          if (rp.strength <= 0.01) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const center = project(rp.x, -1.05, rp.z, camX, camY);
+          const rx = rp.radius * center.scale;
+          const ry = rx * 0.24;
+          ctx.strokeStyle = rgb(rp.color, rp.strength * 0.38);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(center.x, center.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      let lastTime = performance.now();
+      let rafId = 0;
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const time = now * 0.001;
+
+        const prevX = pointer.x;
+        pointer.x += (pointer.tx - pointer.x) * 0.08;
+        pointer.y += (pointer.ty - pointer.y) * 0.08;
+        pointer.vx = (pointer.x - prevX) / Math.max(0.008, dt);
+        pointer.worldX = (pointer.x - 0.5) * 6.4;
+        pointer.worldZ = 1.3 + Math.max(0, 1 - pointer.y) * 5.6;
+
+        const camX = (pointer.x - 0.5) * 0.72;
+        const camY = (0.5 - pointer.y) * 0.34;
+        const breezeMult = galeMode ? 2.15 : 1.0;
+
+        drawBackdrop(time, camX, camY);
+        drawRipples(dt, camX, camY);
+
+        ctx.save();
+        if (highBloom) {
+          ctx.globalCompositeOperation = "lighter";
+        }
+        for (let i = 0; i < flowers.length; i++) {
+          drawFlower(flowers[i], time, dt, camX, camY, breezeMult);
+        }
+        ctx.restore();
+
+        drawFireflies(time, dt, camX, camY, breezeMult);
+
+        rafId = requestAnimationFrame(frame);
+      }
+
+      window.addEventListener("resize", resize);
+
+      window.addEventListener("pointermove", (e) => {
+        pointer.tx = e.clientX / Math.max(1, width);
+        pointer.ty = e.clientY / Math.max(1, height);
+        pointer.active = true;
+      });
+
+      window.addEventListener("pointerleave", () => {
+        pointer.active = false;
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        pointer.tx = e.clientX / Math.max(1, width);
+        pointer.ty = e.clientY / Math.max(1, height);
+        pointer.active = true;
+        spawnRipple(e.clientX, e.clientY);
+      });
+
+      btnBloom.addEventListener("click", () => {
+        highBloom = !highBloom;
+        btnBloom.textContent = highBloom ? "Bloom: High" : "Bloom: Soft";
+        btnBloom.classList.toggle("active", highBloom);
+      });
+
+      btnBreeze.addEventListener("click", () => {
+        galeMode = !galeMode;
+        btnBreeze.textContent = galeMode ? "Breeze: Gust" : "Breeze: Calm";
+        btnBreeze.classList.toggle("active", galeMode);
+        statusReadout.textContent = galeMode
+          ? "FERNHOLLOW · NIGHT GUST · 47.6°N"
+          : "FERNHOLLOW · NOCTURNAL BLOOM · 47.6°N";
+      });
+
+      resize();
+      createField();
+      rafId = requestAnimationFrame(frame);
+
+      window.addEventListener("beforeunload", () => {
+        cancelAnimationFrame(rafId);
+      });
+    })();
+  </script>
+</body>
+</html>

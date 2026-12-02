@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORGE GATE — Obsidian Portal Experience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #060507;
+      --bg-elev: rgba(14, 11, 16, 0.72);
+      --border: rgba(255, 154, 60, 0.16);
+      --border-strong: rgba(255, 90, 31, 0.45);
+      --ember: #ff5a1f;
+      --amber: #ff9a3c;
+      --gold: #ffd485;
+      --ink: #f5f2eb;
+      --ink-muted: rgba(245, 242, 235, 0.62);
+      --ink-dim: rgba(245, 242, 235, 0.36);
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-sans: 'Inter Tight', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #portal-canvas {
+      z-index: 1;
+      cursor: grab;
+    }
+
+    #portal-canvas:active {
+      cursor: grabbing;
+    }
+
+    #ember-canvas {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 32%, rgba(6, 5, 7, 0.58) 78%, rgba(6, 5, 7, 0.92) 100%),
+        linear-gradient(180deg, rgba(6, 5, 7, 0.55) 0%, transparent 18%, transparent 80%, rgba(6, 5, 7, 0.78) 100%);
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: clamp(16px, 2.5vw, 32px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .back-link {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+    }
+
+    .back-link:hover {
+      border-color: var(--amber);
+      color: var(--gold);
+      transform: translateX(-2px);
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .telemetry-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .telemetry-item strong {
+      color: var(--amber);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ember);
+      box-shadow: 0 0 10px var(--ember);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.55; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 420px) 1fr auto;
+      align-items: center;
+      gap: 24px;
+      min-height: 0;
+    }
+
+    .narrative-panel {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 22px 24px;
+      border: 1px solid var(--border);
+      background: linear-gradient(155deg, rgba(16, 12, 18, 0.82), rgba(8, 6, 10, 0.64));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 154, 60, 0.08);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .narrative-panel.is-transitioning {
+      opacity: 0.45;
+      transform: translateY(4px);
+    }
+
+    .chapter-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .chapter-title {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.6vw, 34px);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-shadow: 0 2px 24px rgba(255, 90, 31, 0.28);
+    }
+
+    .chapter-body {
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--ink-muted);
+      font-weight: 300;
+    }
+
+    .chapter-meta {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 154, 60, 0.12);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .meta-cell span {
+      display: block;
+      color: var(--ink-dim);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .meta-cell strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .chapter-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      pointer-events: auto;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(20, 15, 22, 0.78);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--amber);
+      color: var(--gold);
+      background: rgba(255, 90, 31, 0.12);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-ignite {
+      flex: 1;
+      border-color: var(--border-strong);
+      background: linear-gradient(90deg, rgba(255, 90, 31, 0.18), rgba(255, 154, 60, 0.12));
+      color: var(--gold);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-ignite.is-holding {
+      box-shadow: 0 0 26px rgba(255, 90, 31, 0.45);
+      border-color: var(--gold);
+    }
+
+    .btn-ignite-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(255, 90, 31, 0.38), rgba(255, 212, 133, 0.28));
+      pointer-events: none;
+      transition: width 0.06s linear;
+    }
+
+    .btn-ignite span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .chapter-rail {
+      pointer-events: auto;
+      grid-column: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .rail-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: none;
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      padding: 6px 4px;
+      transition: color 0.25s ease;
+    }
+
+    .rail-step .rail-bar {
+      width: 22px;
+      height: 2px;
+      background: rgba(245, 242, 235, 0.2);
+      transition: width 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .rail-step:hover,
+    .rail-step.is-active {
+      color: var(--gold);
+    }
+
+    .rail-step.is-active .rail-bar {
+      width: 42px;
+      background: var(--ember);
+      box-shadow: 0 0 12px var(--ember);
+    }
+
+    .bottombar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .rune-rack {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rune-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .rune-glyph {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 154, 60, 0.25);
+      color: var(--amber);
+      font-family: var(--font-display);
+      font-size: 13px;
+      transition: all 0.25s ease;
+    }
+
+    .rune-btn:hover {
+      border-color: var(--amber);
+      color: var(--ink);
+    }
+
+    .rune-btn.is-active {
+      border-color: var(--ember);
+      background: rgba(255, 90, 31, 0.16);
+      color: var(--gold);
+      box-shadow: 0 0 22px rgba(255, 90, 31, 0.22);
+    }
+
+    .rune-btn.is-active .rune-glyph {
+      border-color: var(--gold);
+      background: rgba(255, 90, 31, 0.28);
+      color: var(--gold);
+      box-shadow: 0 0 12px rgba(255, 90, 31, 0.5);
+    }
+
+    .gate-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 130px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .slider-label strong {
+      color: var(--amber);
+      font-weight: 500;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      background: rgba(245, 242, 235, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      background: var(--amber);
+      border: 1px solid var(--gold);
+      box-shadow: 0 0 10px var(--ember);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      background: var(--amber);
+      border: 1px solid var(--gold);
+      border-radius: 0;
+      box-shadow: 0 0 10px var(--ember);
+      cursor: pointer;
+    }
+
+    .hint-text {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      align-self: center;
+    }
+
+    @media (max-width: 960px) {
+      .telemetry-strip {
+        display: none;
+      }
+      .stage-grid {
+        grid-template-columns: 1fr;
+        align-items: end;
+      }
+      .chapter-rail {
+        display: none;
+      }
+      .narrative-panel {
+        max-width: 100%;
+        padding: 16px 18px;
+      }
+      .gate-controls {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hint-text {
+        display: none;
+      }
+      .rune-rack {
+        width: 100%;
+      }
+      .rune-btn {
+        flex: 1 1 calc(50% - 6px);
+        justify-content: center;
+      }
+      .gate-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="portal-canvas" aria-label="Interactive obsidian forge portal"></canvas>
+  <canvas id="ember-canvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="hud">
+    <header class="topbar">
+      <a class="back-link" href="../../" aria-label="Return to portfolio">
+        <span>&larr;</span>
+        <span>PORTFOLIO</span>
+      </a>
+
+      <div class="telemetry-strip" aria-live="polite">
+        <div class="telemetry-item">
+          <span class="status-dot"></span>
+          <span>RENDER</span>
+          <strong id="hud-renderer">WEBGL2</strong>
+        </div>
+        <div class="telemetry-item">
+          <span>APERTURE</span>
+          <strong id="hud-aperture">34.0%</strong>
+        </div>
+        <div class="telemetry-item">
+          <span>CORE</span>
+          <strong id="hud-temp">1,680 K</strong>
+        </div>
+        <div class="telemetry-item">
+          <span>LOCK</span>
+          <strong id="hud-lock">1 / 4 RUNES</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage-grid">
+      <section class="narrative-panel" id="narrative-panel" aria-live="polite">
+        <div class="chapter-kicker">
+          <span id="chapter-index">CHAPTER 01 / 04</span>
+          <span id="chapter-sector">SEC-01 &middot; BASALT</span>
+        </div>
+        <h1 class="chapter-title" id="chapter-title">The Obsidian Threshold</h1>
+        <p class="chapter-body" id="chapter-body">
+          Carved into cooled volcanic glass beneath the caldera, the Forge Gate sleeps in low thermal equilibrium. Only a hairline corona escapes the seal.
+        </p>
+        <div class="chapter-meta">
+          <div class="meta-cell">
+            <span>Resonance Band</span>
+            <strong id="chapter-band">14.2 Hz &middot; DORMANT</strong>
+          </div>
+          <div class="meta-cell">
+            <span>Containment</span>
+            <strong id="chapter-containment">98.4% &middot; NOMINAL</strong>
+          </div>
+        </div>
+        <div class="chapter-actions">
+          <button class="btn" id="prev-chapter" type="button">Prev</button>
+          <button class="btn btn-ignite" id="ignite-btn" type="button">
+            <div class="btn-ignite-fill" id="ignite-fill"></div>
+            <span id="ignite-label">Hold to Surge</span>
+          </button>
+          <button class="btn" id="next-chapter" type="button">Next</button>
+        </div>
+      </section>
+
+      <nav class="chapter-rail" aria-label="Chapter progression">
+        <button class="rail-step is-active" data-step="0" type="button">
+          <span>01 &middot; THRESHOLD</span>
+          <span class="rail-bar"></span>
+        </button>
+        <button class="rail-step" data-step="1" type="button">
+          <span>02 &middot; KINDLING</span>
+          <span class="rail-bar"></span>
+        </button>
+        <button class="rail-step" data-step="2" type="button">
+          <span>03 &middot; APERTURE</span>
+          <span class="rail-bar"></span>
+        </button>
+        <button class="rail-step" data-step="3" type="button">
+          <span>04 &middot; ANVIL</span>
+          <span class="rail-bar"></span>
+        </button>
+      </nav>
+    </main>
+
+    <footer class="bottombar">
+      <div class="rune-rack" role="group" aria-label="Forge Gate Runes">
+        <button class="rune-btn is-active" data-rune="0" type="button" aria-pressed="true">
+          <span class="rune-glyph">&#5794;</span>
+          <span>Ignis</span>
+        </button>
+        <button class="rune-btn" data-rune="1" type="button" aria-pressed="false">
+          <span class="rune-glyph">&#5809;</span>
+          <span>Ferrum</span>
+        </button>
+        <button class="rune-btn" data-rune="2" type="button" aria-pressed="false">
+          <span class="rune-glyph">&#5835;</span>
+          <span>Aether</span>
+        </button>
+        <button class="rune-btn" data-rune="3" type="button" aria-pressed="false">
+          <span class="rune-glyph">&#5850;</span>
+          <span>Vortex</span>
+        </button>
+      </div>
+
+      <span class="hint-text">Scroll / Drag Portal &middot; Keys 1&ndash;4 &middot; Hold Surge</span>
+
+      <div class="gate-controls">
+        <label class="slider-group">
+          <span class="slider-label">
+            <span>Aperture</span>
+            <strong id="val-aperture">34%</strong>
+          </span>
+          <input id="ctrl-aperture" type="range" min="15" max="100" value="34" />
+        </label>
+        <label class="slider-group">
+          <span class="slider-label">
+            <span>Thermal Flux</span>
+            <strong id="val-heat">48%</strong>
+          </span>
+          <input id="ctrl-heat" type="range" min="10" max="100" value="48" />
+        </label>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const CHAPTERS = [
+        {
+          index: 'CHAPTER 01 / 04',
+          sector: 'SEC-01 · BASALT',
+          title: 'The Obsidian Threshold',
+          body: 'Carved into cooled volcanic glass beneath the caldera, the Forge Gate sleeps in low thermal equilibrium. Only a hairline corona escapes the seal.',
+          band: '14.2 Hz · DORMANT',
+          containment: '98.4% · NOMINAL',
+          aperture: 34,
+          heat: 42
+        },
+        {
+          index: 'CHAPTER 02 / 04',
+          sector: 'SEC-02 · CRUCIBLE',
+          title: 'Kindling the Seal',
+          body: 'As molten veins awaken along the inner bevel, magnetic shear bends light around the ring. Drag the field or engage runes to amplify harmonic lock.',
+          band: '38.7 Hz · RISING',
+          containment: '86.1% · STRAINED',
+          aperture: 54,
+          heat: 66
+        },
+        {
+          index: 'CHAPTER 03 / 04',
+          sector: 'SEC-03 · CORONA',
+          title: 'The Molten Aperture',
+          body: 'Four-thousand-kelvin plasma braids through the void core. Volumetric ash drifts toward the event horizon as the obsidian frame dilates.',
+          band: '74.0 Hz · CRITICAL',
+          containment: '61.8% · FLUX',
+          aperture: 78,
+          heat: 86
+        },
+        {
+          index: 'CHAPTER 04 / 04',
+          sector: 'SEC-04 · SINGULARITY',
+          title: 'Beyond the Anvil',
+          body: 'Full ignition achieved. The threshold dissolves into a standing bridge of amber fire and cold starlight, anchored only by the four forged runes.',
+          band: '112.4 Hz · UNSEALED',
+          containment: '29.0% · OPEN',
+          aperture: 96,
+          heat: 100
+        }
+      ];
+
+      const state = {
+        chapter: 0,
+        targetAperture: 0.34,
+        aperture: 0.34,
+        targetHeat: 0.42,
+        heat: 0.42,
+        mouseX: 0,
+        mouseY: 0,
+        targetMouseX: 0,
+        targetMouseY: 0,
+        dragX: 0,
+        dragY: 0,
+        targetDragX: 0,
+        targetDragY: 0,
+        isDragging: false,
+        lastPointerX: 0,
+        lastPointerY: 0,
+        surge: 0,
+        isHoldingSurge: false,
+        pulse: 0,
+        runes: [true, false, false, false],
+        scrollLockUntil: 0
+      };
+
+      const portalCanvas = document.getElementById('portal-canvas');
+      const emberCanvas = document.getElementById('ember-canvas');
+      const emberCtx = emberCanvas.getContext('2d');
+
+      const ui = {
+        panel: document.getElementById('narrative-panel'),
+        index: document.getElementById('chapter-index'),
+        sector: document.getElementById('chapter-sector'),
+        title: document.getElementById('chapter-title'),
+        body: document.getElementById('chapter-body'),
+        band: document.getElementById('chapter-band'),
+        containment: document.getElementById('chapter-containment'),
+        prevBtn: document.getElementById('prev-chapter'),
+        nextBtn: document.getElementById('next-chapter'),
+        igniteBtn: document.getElementById('ignite-btn'),
+        igniteFill: document.getElementById('ignite-fill'),
+        igniteLabel: document.getElementById('ignite-label'),
+        railSteps: Array.from(document.querySelectorAll('.rail-step')),
+        runeBtns: Array.from(document.querySelectorAll('.rune-btn')),
+        ctrlAperture: document.getElementById('ctrl-aperture'),
+        ctrlHeat: document.getElementById('ctrl-heat'),
+        valAperture: document.getElementById('val-aperture'),
+        valHeat: document.getElementById('val-heat'),
+        hudRenderer: document.getElementById('hud-renderer'),
+        hudAperture: document.getElementById('hud-aperture'),
+        hudTemp: document.getElementById('hud-temp'),
+        hudLock: document.getElementById('hud-lock')
+      };
+
+      // --- WebGL2 Portal Shader ---
+      const gl = portalCanvas.getContext('webgl2', {
+        alpha: false,
+        antialias: false,
+        powerPreference: 'high-performance'
+      });
+
+      let program = null;
+      let uniforms = {};
+      let vao = null;
+      let useWebGL = false;
+
+      const VERT_SRC = `#version 300 es
+        precision highp float;
+        in vec2 a_pos;
+        out vec2 v_uv;
+        void main() {
+          v_uv = a_pos * 0.5 + 0.5;
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const FRAG_SRC = `#version 300 es
+        precision highp float;
+        in vec2 v_uv;
+        out vec4 fragColor;
+
+        uniform vec2 u_res;
+        uniform float u_time;
+        uniform vec2 u_mouse;
+        uniform vec2 u_drag;
+        uniform float u_aperture;
+        uniform float u_heat;
+        uniform float u_surge;
+        uniform float u_pulse;
+        uniform float u_runes;
+        uniform float u_chapter;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(234.34, 435.345));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 5; i++) {
+            v += a * noise(p);
+            p = rot * p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        mat2 rot2(float a) {
+          float s = sin(a);
+          float c = cos(a);
+          return mat2(c, -s, s, c);
+        }
+
+        void main() {
+          vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+
+          // Perspective tilt from pointer and drag
+          vec2 tilt = u_mouse * 0.14 + u_drag * 0.35;
+          vec2 p = uv - tilt * 0.25;
+          p.x *= 1.0 + tilt.y * 0.16;
+          p.y *= 1.0 - tilt.x * 0.16;
+
+          float r = length(p);
+          float ang = atan(p.y, p.x);
+
+          // Gate radius scales with aperture + surge
+          float gateR = mix(0.20, 0.44, u_aperture) + u_surge * 0.06 + u_pulse * 0.03;
+          float ringThick = mix(0.042, 0.075, u_heat);
+
+          // Swirling plasma domain warp
+          float t = u_time * (0.45 + u_heat * 0.55 + u_surge * 0.9);
+          vec2 swirlUv = rot2(ang + t * 0.25) * vec2(r * 4.5, sin(ang * (2.0 + floor(u_runes))) * 0.5);
+          float n1 = fbm(p * 3.8 + vec2(t * 0.35, -t * 0.22));
+          float n2 = fbm(swirlUv * 1.4 - vec2(0.0, t * 0.6));
+          float warp = (n1 - 0.5) * 0.075 + (n2 - 0.5) * 0.045 * (0.6 + u_heat);
+
+          // Volumetric layered rings
+          float distRing = abs(r - gateR + warp * 0.55);
+          float coreRing = exp(-distRing * (34.0 - u_heat * 12.0));
+          float outerHalo = exp(-abs(r - gateR * 1.08 + warp * 0.9) * (10.5 - u_surge * 3.5));
+          float innerCorona = exp(-max(0.0, gateR - r) * 9.0) * smoothstep(0.0, gateR, r);
+
+          // Rune segmentation ticks along the obsidian frame
+          float segCount = 8.0 + u_runes * 4.0;
+          float seg = pow(max(0.0, cos(ang * segCount + t * 0.4)), 14.0);
+          float runeRim = exp(-abs(r - (gateR + 0.065)) * 65.0) * (0.25 + 0.95 * seg) * (0.35 + u_runes * 0.25);
+
+          // Deep interior void & distant ember nebula
+          float inside = 1.0 - smoothstep(gateR - 0.015, gateR + 0.015, r + warp * 0.35);
+          vec2 abyssP = p * (3.2 - u_aperture * 1.1) + vec2(sin(t * 0.15), cos(t * 0.12)) * 0.4;
+          float abyssNebula = fbm(abyssP + n1 * 1.6);
+          float vortexStreaks = pow(fbm(vec2(ang * 2.5 + t * 0.3, r * 12.0 - t * 1.4)), 2.2);
+
+          // Exterior obsidian smoke
+          float outerMask = smoothstep(gateR - 0.02, gateR + 0.28, r);
+          float smoke = fbm(p * 2.6 + vec2(-t * 0.12, t * 0.09) + u_mouse * 0.2);
+
+          // Color palette: obsidian #060507, ember #ff5a1f, amber #ff9a3c, gold #ffd485
+          vec3 colObsidian = vec3(0.024, 0.020, 0.027);
+          vec3 colEmber = vec3(1.000, 0.353, 0.122);
+          vec3 colAmber = vec3(1.000, 0.604, 0.235);
+          vec3 colGold  = vec3(1.000, 0.875, 0.620);
+
+          vec3 col = colObsidian;
+
+          // Smoke lit by gate glow
+          float glowFalloff = exp(-max(0.0, r - gateR) * 3.4);
+          col += mix(colObsidian, colEmber * 0.24, smoke) * outerMask * glowFalloff * (0.7 + u_heat);
+
+          // Void interior
+          vec3 voidCol = mix(vec3(0.015, 0.012, 0.022), colEmber * 0.42, abyssNebula * (0.35 + u_chapter * 0.22 + u_surge * 0.5));
+          voidCol += colAmber * vortexStreaks * (0.18 + u_heat * 0.38 + u_surge * 0.6);
+          col = mix(col, voidCol, inside);
+
+          // Molten ring & corona
+          vec3 ringCol = mix(colEmber, colAmber, smoothstep(0.15, 0.75, coreRing));
+          ringCol = mix(ringCol, colGold, pow(coreRing, 2.4) * (0.65 + u_surge * 0.5));
+
+          col += colEmber * outerHalo * (0.45 + u_heat * 0.55);
+          col += colAmber * innerCorona * (0.28 + u_aperture * 0.32);
+          col += ringCol * coreRing * (1.25 + u_heat * 0.75 + u_surge * 1.1 + u_pulse * 0.9);
+          col += mix(colEmber, colGold, 0.5) * runeRim * (0.6 + u_heat * 0.8);
+
+          // Shockwave ring on click/chapter pulse
+          if (u_pulse > 0.005) {
+            float shockR = gateR + (1.0 - u_pulse) * 0.65;
+            float shock = exp(-abs(r - shockR) * 48.0) * u_pulse;
+            col += colGold * shock * 0.95;
+          }
+
+          // Subtle radial vignette + tone mapping
+          col *= 1.0 - 0.35 * dot(uv, uv);
+          col = col / (1.0 + col * 0.35);
+          col = pow(max(col, 0.0), vec3(0.95));
+
+          fragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compileShader(type, src) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+
+      function initWebGL() {
+        if (!gl) return false;
+        const vs = compileShader(gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compileShader(gl.FRAGMENT_SHADER, FRAG_SRC);
+        if (!vs || !fs) return false;
+
+        program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          gl.deleteProgram(program);
+          program = null;
+          return false;
+        }
+
+        const quad = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+        vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const vbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(program, 'a_pos');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        uniforms = {
+          u_res: gl.getUniformLocation(program, 'u_res'),
+          u_time: gl.getUniformLocation(program, 'u_time'),
+          u_mouse: gl.getUniformLocation(program, 'u_mouse'),
+          u_drag: gl.getUniformLocation(program, 'u_drag'),
+          u_aperture: gl.getUniformLocation(program, 'u_aperture'),
+          u_heat: gl.getUniformLocation(program, 'u_heat'),
+          u_surge: gl.getUniformLocation(program, 'u_surge'),
+          u_pulse: gl.getUniformLocation(program, 'u_pulse'),
+          u_runes: gl.getUniformLocation(program, 'u_runes'),
+          u_chapter: gl.getUniformLocation(program, 'u_chapter')
+        };
+
+        return true;
+      }
+
+      useWebGL = initWebGL();
+      if (!useWebGL) {
+        ui.hudRenderer.textContent = 'CANVAS2D';
+      }
+
+      // --- Foreground Ember Particles ---
+      const embers = [];
+      const EMBER_COUNT = 78;
+
+      function spawnEmber(randomY) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.min(w, h) * (0.14 + state.aperture * 0.22) * (0.85 + Math.random() * 0.35);
+        return {
+          x: w * 0.5 + Math.cos(angle) * radius,
+          y: randomY ? Math.random() * h : h * 0.5 + Math.sin(angle) * radius,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: -(0.35 + Math.random() * 1.45),
+          size: 0.8 + Math.random() * 2.2,
+          life: Math.random(),
+          decay: 0.002 + Math.random() * 0.0045
+        };
+      }
+
+      for (let i = 0; i < EMBER_COUNT; i++) {
+        embers.push(spawnEmber(true));
+      }
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        portalCanvas.width = Math.floor(w * dpr);
+        portalCanvas.height = Math.floor(h * dpr);
+        if (useWebGL) {
+          gl.viewport(0, 0, portalCanvas.width, portalCanvas.height);
+        }
+
+        emberCanvas.width = Math.floor(w * dpr);
+        emberCanvas.height = Math.floor(h * dpr);
+        emberCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvases);
+      resizeCanvases();
+
+      // --- Narrative & Controls Sync ---
+      function updateChapterUI(idx) {
+        const ch = CHAPTERS[idx];
+        ui.panel.classList.add('is-transitioning');
+        setTimeout(() => {
+          ui.index.textContent = ch.index;
+          ui.sector.textContent = ch.sector;
+          ui.title.textContent = ch.title;
+          ui.body.textContent = ch.body;
+          ui.band.textContent = ch.band;
+          ui.containment.textContent = ch.containment;
+          ui.panel.classList.remove('is-transitioning');
+        }, 120);
+
+        ui.prevBtn.disabled = idx === 0;
+        ui.nextBtn.disabled = idx === CHAPTERS.length - 1;
+        ui.railSteps.forEach((btn, i) => {
+          btn.classList.toggle('is-active', i === idx);
+        });
+      }
+
+      function setChapter(idx) {
+        const clamped = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
+        if (clamped === state.chapter) return;
+        state.chapter = clamped;
+        const ch = CHAPTERS[clamped];
+        state.targetAperture = ch.aperture / 100;
+        state.targetHeat = ch.heat / 100;
+        ui.ctrlAperture.value = String(ch.aperture);
+        ui.ctrlHeat.value = String(ch.heat);
+        ui.valAperture.textContent = `${ch.aperture}%`;
+        ui.valHeat.textContent = `${ch.heat}%`;
+        state.pulse = 1.0;
+        updateChapterUI(clamped);
+      }
+
+      function updateRuneTelemetry() {
+        const activeCount = state.runes.filter(Boolean).length;
+        ui.hudLock.textContent = `${activeCount} / 4 RUNES`;
+      }
+
+      ui.prevBtn.addEventListener('click', () => setChapter(state.chapter - 1));
+      ui.nextBtn.addEventListener('click', () => setChapter(state.chapter + 1));
+
+      ui.railSteps.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const step = Number(btn.dataset.step);
+          setChapter(step);
+        });
+      });
+
+      ui.runeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.rune);
+          state.runes[idx] = !state.runes[idx];
+          btn.classList.toggle('is-active', state.runes[idx]);
+          btn.setAttribute('aria-pressed', String(state.runes[idx]));
+          state.pulse = 0.85;
+          updateRuneTelemetry();
+        });
+      });
+
+      ui.ctrlAperture.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.targetAperture = v / 100;
+        ui.valAperture.textContent = `${v}%`;
+      });
+
+      ui.ctrlHeat.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.targetHeat = v / 100;
+        ui.valHeat.textContent = `${v}%`;
+      });
+
+      // Hold-to-surge trigger
+      function startSurge() {
+        state.isHoldingSurge = true;
+        ui.igniteBtn.classList.add('is-holding');
+        ui.igniteLabel.textContent = 'Surging...';
+      }
+
+      function stopSurge() {
+        state.isHoldingSurge = false;
+        ui.igniteBtn.classList.remove('is-holding');
+        ui.igniteLabel.textContent = 'Hold to Surge';
+      }
+
+      ui.igniteBtn.addEventListener('pointerdown', startSurge);
+      window.addEventListener('pointerup', stopSurge);
+      window.addEventListener('pointercancel', stopSurge);
+
+      // Pointer parallax + drag tilt on portal canvas
+      window.addEventListener('pointermove', (e) => {
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = -((e.clientY / window.innerHeight) * 2 - 1);
+        state.targetMouseX = nx;
+        state.targetMouseY = ny;
+
+        if (state.isDragging) {
+          const dx = (e.clientX - state.lastPointerX) / window.innerWidth;
+          const dy = (e.clientY - state.lastPointerY) / window.innerHeight;
+          state.targetDragX = Math.max(-0.8, Math.min(0.8, state.targetDragX + dx * 2.2));
+          state.targetDragY = Math.max(-0.8, Math.min(0.8, state.targetDragY - dy * 2.2));
+          state.lastPointerX = e.clientX;
+          state.lastPointerY = e.clientY;
+        }
+      });
+
+      portalCanvas.addEventListener('pointerdown', (e) => {
+        state.isDragging = true;
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+        state.pulse = 0.65;
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.isDragging = false;
+      });
+
+      // Wheel & Keyboard chapter progression
+      window.addEventListener('wheel', (e) => {
+        const now = performance.now();
+        if (now < state.scrollLockUntil) return;
+        if (Math.abs(e.deltaY) < 18) return;
+        state.scrollLockUntil = now + 420;
+        if (e.deltaY > 0) setChapter(state.chapter + 1);
+        else setChapter(state.chapter - 1);
+      }, { passive: true });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') setChapter(state.chapter + 1);
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') setChapter(state.chapter - 1);
+        else if (e.key >= '1' && e.key <= '4') setChapter(Number(e.key) - 1);
+      });
+
+      // Canvas2D fallback renderer if WebGL2 is unavailable
+      function renderFallback2D(timeSec) {
+        const ctx = portalCanvas.getContext('2d');
+        if (!ctx) return;
+        const w = portalCanvas.width;
+        const h = portalCanvas.height;
+        const cx = w * 0.5 + state.mouseX * w * 0.03;
+        const cy = h * 0.5 - state.mouseY * h * 0.03;
+        const baseR = Math.min(w, h) * (0.16 + state.aperture * 0.18 + state.surge * 0.04);
+
+        ctx.fillStyle = '#060507';
+        ctx.fillRect(0, 0, w, h);
+
+        const grad = ctx.createRadialGradient(cx, cy, baseR * 0.65, cx, cy, baseR * 1.45);
+        grad.addColorStop(0, 'rgba(6, 5, 7, 1)');
+        grad.addColorStop(0.55, `rgba(255, 90, 31, ${0.35 + state.heat * 0.4})`);
+        grad.addColorStop(0.72, `rgba(255, 154, 60, ${0.65 + state.surge * 0.3})`);
+        grad.addColorStop(1, 'rgba(6, 5, 7, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(255, 212, 133, ${0.55 + Math.sin(timeSec * 3) * 0.15})`;
+        ctx.lineWidth = Math.max(2, baseR * 0.03);
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      function renderEmbers() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        emberCtx.clearRect(0, 0, w, h);
+
+        const speedMult = 1 + state.heat * 1.4 + state.surge * 2.2;
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          e.x += e.vx * speedMult + state.mouseX * 0.35;
+          e.y += e.vy * speedMult;
+          e.life -= e.decay;
+
+          if (e.life <= 0 || e.y < -20) {
+            embers[i] = spawnEmber(false);
+            continue;
+          }
+
+          const alpha = Math.sin(e.life * Math.PI) * (0.45 + state.heat * 0.45);
+          emberCtx.fillStyle = e.size > 2.1
+            ? `rgba(255, 212, 133, ${alpha.toFixed(3)})`
+            : `rgba(255, 90, 31, ${alpha.toFixed(3)})`;
+          emberCtx.beginPath();
+          emberCtx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+          emberCtx.fill();
+        }
+      }
+
+      // --- Main Animation Loop ---
+      const startTime = performance.now();
+      function frame(now) {
+        const t = (now - startTime) * 0.001;
+
+        // Smooth interpolation
+        state.aperture += (state.targetAperture - state.aperture) * 0.06;
+        state.heat += (state.targetHeat - state.heat) * 0.06;
+        state.mouseX += (state.targetMouseX - state.mouseX) * 0.08;
+        state.mouseY += (state.targetMouseY - state.mouseY) * 0.08;
+
+        if (!state.isDragging) {
+          state.targetDragX *= 0.96;
+          state.targetDragY *= 0.96;
+        }
+        state.dragX += (state.targetDragX - state.dragX) * 0.09;
+        state.dragY += (state.targetDragY - state.dragY) * 0.09;
+
+        if (state.isHoldingSurge) {
+          state.surge = Math.min(1, state.surge + 0.025);
+          if (state.surge >= 0.99 && state.chapter < CHAPTERS.length - 1) {
+            setChapter(state.chapter + 1);
+            state.surge = 0.25;
+          }
+        } else {
+          state.surge = Math.max(0, state.surge - 0.03);
+        }
+        ui.igniteFill.style.width = `${Math.round(state.surge * 100)}%`;
+
+        state.pulse = Math.max(0, state.pulse - 0.022);
+
+        const activeRunes = state.runes.filter(Boolean).length;
+
+        // Live telemetry readout
+        const displayAperture = Math.min(100, (state.aperture + state.surge * 0.08) * 100);
+        const kelvin = Math.round(1180 + state.heat * 2450 + state.surge * 680 + activeRunes * 110);
+        ui.hudAperture.textContent = `${displayAperture.toFixed(1)}%`;
+        ui.hudTemp.textContent = `${kelvin.toLocaleString('en-US')} K`;
+
+        if (useWebGL && program) {
+          gl.useProgram(program);
+          gl.bindVertexArray(vao);
+          gl.uniform2f(uniforms.u_res, portalCanvas.width, portalCanvas.height);
+          gl.uniform1f(uniforms.u_time, t);
+          gl.uniform2f(uniforms.u_mouse, state.mouseX, state.mouseY);
+          gl.uniform2f(uniforms.u_drag, state.dragX, state.dragY);
+          gl.uniform1f(uniforms.u_aperture, state.aperture);
+          gl.uniform1f(uniforms.u_heat, state.heat);
+          gl.uniform1f(uniforms.u_surge, state.surge);
+          gl.uniform1f(uniforms.u_pulse, state.pulse);
+          gl.uniform1f(uniforms.u_runes, activeRunes);
+          gl.uniform1f(uniforms.u_chapter, state.chapter / 3);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        } else {
+          renderFallback2D(t);
+        }
+
+        renderEmbers();
+        requestAnimationFrame(frame);
+      }
+
+      updateRuneTelemetry();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
